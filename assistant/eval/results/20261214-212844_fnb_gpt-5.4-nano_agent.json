@@ -1,0 +1,451 @@
+{
+  "dataset": "fnb",
+  "model": "gpt-5.4-nano",
+  "mode": "agent",
+  "max_retries": null,
+  "total": 20,
+  "passed": 19,
+  "accuracy": 0.95,
+  "first_try_errors": 0,
+  "fixed_by_retry": 0,
+  "cost_usd": 0.02024815,
+  "elapsed_s": 133.3,
+  "results": [
+    {
+      "id": 1,
+      "level": "de",
+      "question": "Tổng doanh thu là bao nhiêu?",
+      "gold_sql": "SELECT SUM(quantity * unit_price) AS doanh_thu FROM order_items",
+      "pred_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS tong_doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS tong_doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Tổng doanh thu là **8,146,350,000.00**.",
+      "llm_calls": 3,
+      "input_tokens": 3293,
+      "output_tokens": 86,
+      "cost": 0.0007661
+    },
+    {
+      "id": 2,
+      "level": "de",
+      "question": "Có tổng cộng bao nhiêu đơn hàng?",
+      "gold_sql": "SELECT COUNT(*) AS so_don FROM orders",
+      "pred_sql": "SELECT COUNT(DISTINCT orders.order_id) AS tong_so_don_hang FROM orders;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(DISTINCT orders.order_id) AS tong_so_don_hang FROM orders;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Tổng cộng **50.000 đơn hàng**.",
+      "llm_calls": 3,
+      "input_tokens": 3271,
+      "output_tokens": 62,
+      "cost": 0.0007317000000000001
+    },
+    {
+      "id": 3,
+      "level": "de",
+      "question": "Giá trị trung bình mỗi đơn hàng là bao nhiêu?",
+      "gold_sql": "SELECT SUM(quantity * unit_price) / COUNT(DISTINCT order_id) AS gia_tri_tb_don FROM order_items",
+      "pred_sql": "WITH tong AS (\n  SELECT\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n)\nSELECT\n  ROUND(doanh_thu / NULLIF(so_don, 0), 2) AS gia_tri_trung_binh_moi_don\nFROM tong;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH tong AS (\n  SELECT\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n)\nSELECT\n  ROUND(doanh_thu / NULLIF(so_don, 0), 2) AS gia_tri_trung_binh_moi_don\nFROM tong;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Giá trị trung bình mỗi đơn hàng (AOV) là **162,927.00**.",
+      "llm_calls": 3,
+      "input_tokens": 3367,
+      "output_tokens": 149,
+      "cost": 0.00085965
+    },
+    {
+      "id": 4,
+      "level": "de",
+      "question": "Món nào có giá bán trên menu cao nhất?",
+      "gold_sql": "SELECT item_name FROM menu ORDER BY price DESC LIMIT 1",
+      "pred_sql": "SELECT item_name, price FROM menu ORDER BY price DESC, item_name ASC LIMIT 1;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT item_name, price FROM menu ORDER BY price DESC, item_name ASC LIMIT 1;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Món có giá bán trên menu cao nhất là **Cơm bò lúc lắc** với giá **75,000**.",
+      "llm_calls": 3,
+      "input_tokens": 3288,
+      "output_tokens": 78,
+      "cost": 0.0007551000000000001
+    },
+    {
+      "id": 5,
+      "level": "de",
+      "question": "Trung bình mỗi đơn hàng có bao nhiêu món, tính theo tổng số lượng?",
+      "gold_sql": "SELECT SUM(quantity)::numeric / COUNT(DISTINCT order_id) AS so_mon_tb FROM order_items",
+      "pred_sql": "SELECT ROUND(1.0 * SUM(oi.quantity) / COUNT(DISTINCT o.order_id), 2) AS trung_binh_mon_moi_don FROM orders o JOIN order_items oi ON oi.order_id = o.order_id;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT ROUND(1.0 * SUM(oi.quantity) / COUNT(DISTINCT o.order_id), 2) AS trung_binh_mon_moi_don FROM orders o JOIN order_items oi ON oi.order_id = o.order_id;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Trung bình mỗi đơn hàng có **3.50 món** (tính theo **tổng số lượng** / **tổng số đơn**).",
+      "llm_calls": 3,
+      "input_tokens": 3333,
+      "output_tokens": 112,
+      "cost": 0.0008066
+    },
+    {
+      "id": 6,
+      "level": "trung_binh",
+      "question": "Doanh thu theo từng kênh bán",
+      "gold_sql": "SELECT o.channel, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY o.channel",
+      "pred_sql": "WITH doanh_thu_kh AS (\n  SELECT\n    o.channel AS kenh_ban,\n    ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 0) AS doanh_thu,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY o.channel\n)\nSELECT\n  kenh_ban,\n  doanh_thu,\n  so_don,\n  ROUND((doanh_thu / NULLIF(so_don, 0))::numeric, 0) AS aov_moi_don\nFROM doanh_thu_kh\nORDER BY doanh_thu DESC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH doanh_thu_kh AS (\n  SELECT\n    o.channel AS kenh_ban,\n    ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 0) AS doanh_thu,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY o.channel\n)\nSELECT\n  kenh_ban,\n  doanh_thu,\n  so_don,\n  ROUND((doanh_thu / NULLIF(so_don, 0))::numeric, 0) AS aov_moi_don\nFROM doanh_thu_kh\nORDER BY doanh_thu DESC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Doanh thu theo từng kênh bán: **dine_in** đạt **4,086,120,000**, **delivery** đạt **2,442,870,000**, **takeaway** đạt **1,617,360,000** (đơn vị tiền theo dữ liệu gốc).",
+      "llm_calls": 3,
+      "input_tokens": 3473,
+      "output_tokens": 248,
+      "cost": 0.0010046
+    },
+    {
+      "id": 7,
+      "level": "trung_binh",
+      "question": "Doanh thu và số đơn của từng chi nhánh",
+      "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu, COUNT(DISTINCT o.order_id) AS so_don FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_name",
+      "pred_sql": "SELECT b.branch_id, b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu, COUNT(DISTINCT o.order_id) AS so_don FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_id, b.branch_name ORDER BY doanh_thu DESC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT b.branch_id, b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu, COUNT(DISTINCT o.order_id) AS so_don FROM orders o JOIN branches b ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_id, b.branch_name ORDER BY doanh_thu DESC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "- **Chi nhánh Quận 1**: **Doanh thu 4,106,535,000**; **Số đơn 25,153**  \n- **Chi nhánh Cầu Giấy**: **Doanh thu 2,441,425,000**; **Số đơn 14,985**  \n- **Chi nhánh Hải Châu**: **Doanh thu 1,598,390,000**; **Số đơn 9,862**",
+      "llm_calls": 3,
+      "input_tokens": 3413,
+      "output_tokens": 212,
+      "cost": 0.0009476
+    },
+    {
+      "id": 8,
+      "level": "trung_binh",
+      "question": "Top 5 món bán chạy nhất theo số lượng",
+      "gold_sql": "SELECT m.item_name, SUM(oi.quantity) AS so_luong FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name ORDER BY so_luong DESC LIMIT 5",
+      "pred_sql": "WITH so_luong AS (\n  SELECT\n    mi.item_name AS ten_mon,\n    SUM(oi.quantity) AS so_luong_ban\n  FROM order_items oi\n  JOIN menu mi ON mi.item_id = oi.item_id\n  GROUP BY mi.item_name\n)\nSELECT\n  ten_mon,\n  so_luong_ban\nFROM so_luong\nORDER BY so_luong_ban DESC, ten_mon\nLIMIT 5;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH so_luong AS (\n  SELECT\n    mi.item_name AS ten_mon,\n    SUM(oi.quantity) AS so_luong_ban\n  FROM order_items oi\n  JOIN menu mi ON mi.item_id = oi.item_id\n  GROUP BY mi.item_name\n)\nSELECT\n  ten_mon,\n  so_luong_ban\nFROM so_luong\nORDER BY so_luong_ban DESC, ten_mon\nLIMIT 5;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Top 5 món bán chạy nhất theo **số lượng bán** là: **Combo cơm gà (19,757)**, **Cà phê sữa (15,812)**, **Phở bò (14,655)**, **Trà sữa trân châu (14,512)**, **Trà đào (13,466)**.",
+      "llm_calls": 3,
+      "input_tokens": 3404,
+      "output_tokens": 203,
+      "cost": 0.0009345499999999999
+    },
+    {
+      "id": 9,
+      "level": "trung_binh",
+      "question": "Doanh thu của từng nhóm món, xếp từ cao xuống thấp",
+      "gold_sql": "SELECT m.category, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.category ORDER BY doanh_thu DESC",
+      "pred_sql": "SELECT m.category AS nhom_mon,\n       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS doanh_thu\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN menu m ON m.item_id = oi.item_id\nGROUP BY m.category\nORDER BY doanh_thu DESC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT m.category AS nhom_mon,\n       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS doanh_thu\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN menu m ON m.item_id = oi.item_id\nGROUP BY m.category\nORDER BY doanh_thu DESC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Doanh thu theo từng nhóm món (xếp từ cao xuống thấp): **Cơm: 2,588,165,000.00**, **Phở/Bún: 2,146,215,000.00**, **Đồ uống: 1,818,415,000.00**, **Khai vị: 781,640,000.00**, **Mì: 429,100,000.00**, **Tráng miệng: 382,815,000.00**.",
+      "llm_calls": 3,
+      "input_tokens": 3414,
+      "output_tokens": 210,
+      "cost": 0.0009453
+    },
+    {
+      "id": 10,
+      "level": "trung_binh",
+      "question": "Biên lợi nhuận gộp của từng món, tính theo phần trăm",
+      "gold_sql": "SELECT m.item_name, SUM(oi.quantity * (oi.unit_price - oi.unit_cost)) * 100.0 / SUM(oi.quantity * oi.unit_price) AS bien_loi_nhuan_pct FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name",
+      "pred_sql": "SELECT\n  m.item_name AS mon,\n  ROUND(\n    (SUM(oi.quantity * oi.unit_price) - SUM(oi.quantity * oi.unit_cost))\n    / NULLIF(SUM(oi.quantity * oi.unit_price), 0) * 100,\n    2\n  ) AS bien_loi_nhuan_gop_pct\nFROM order_items oi\nJOIN menu m ON m.item_id = oi.item_id\nJOIN orders o ON o.order_id = oi.order_id\nGROUP BY m.item_name\nORDER BY bien_loi_nhuan_gop_pct DESC, mon ASC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT\n  m.item_name AS mon,\n  ROUND(\n    (SUM(oi.quantity * oi.unit_price) - SUM(oi.quantity * oi.unit_cost))\n    / NULLIF(SUM(oi.quantity * oi.unit_price), 0) * 100,\n    2\n  ) AS bien_loi_nhuan_gop_pct\nFROM order_items oi\nJOIN menu m ON m.item_id = oi.item_id\nJOIN orders o ON o.order_id = oi.order_id\nGROUP BY m.item_name\nORDER BY bien_loi_nhuan_gop_pct DESC, mon ASC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Biên lợi nhuận gộp (theo %) của từng món cao nhất là **Trà đào: 73.33%**, tiếp theo **Cà phê sữa: 72.00%** và **Bánh flan: 70.00%**. Món thấp nhất là **Combo cơm gà: 20.00%**.",
+      "llm_calls": 3,
+      "input_tokens": 3621,
+      "output_tokens": 237,
+      "cost": 0.00102045
+    },
+    {
+      "id": 11,
+      "level": "trung_binh",
+      "question": "Món nào có biên lợi nhuận gộp thấp nhất?",
+      "gold_sql": "SELECT m.item_name FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name ORDER BY SUM(oi.quantity * (oi.unit_price - oi.unit_cost)) / SUM(oi.quantity * oi.unit_price) ASC LIMIT 1",
+      "pred_sql": "WITH tong AS (\n  SELECT\n    mi.item_id,\n    mi.item_name,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu,\n    SUM(oi.quantity * oi.unit_cost) AS gia_von,\n    SUM(oi.quantity * oi.unit_price) - SUM(oi.quantity * oi.unit_cost) AS loi_nhuan_gop\n  FROM order_items oi\n  JOIN menu mi ON mi.item_id = oi.item_id\n  GROUP BY mi.item_id, mi.item_name\n)\nSELECT\n  item_name AS mon,\n  ROUND(loi_nhuan_gop / NULLIF(doanh_thu, 0), 6) AS bien_loi_nhuan_gop\nFROM tong\nWHERE doanh_thu > 0\nORDER BY bien_loi_nhuan_gop ASC\nLIMIT 1;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH tong AS (\n  SELECT\n    mi.item_id,\n    mi.item_name,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu,\n    SUM(oi.quantity * oi.unit_cost) AS gia_von,\n    SUM(oi.quantity * oi.unit_price) - SUM(oi.quantity * oi.unit_cost) AS loi_nhuan_gop\n  FROM order_items oi\n  JOIN menu mi ON mi.item_id = oi.item_id\n  GROUP BY mi.item_id, mi.item_name\n)\nSELECT\n  item_name AS mon,\n  ROUND(loi_nhuan_gop / NULLIF(doanh_thu, 0), 6) AS bien_loi_nhuan_gop\nFROM tong\nWHERE doanh_thu > 0\nORDER BY bien_loi_nhuan_gop ASC\nLIMIT 1;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Món có biên lợi nhuận gộp thấp nhất là **“Combo cơm gà”** với **biên lợi nhuận gộp ~ 0.200000 (≈ 20%)**.",
+      "llm_calls": 3,
+      "input_tokens": 3466,
+      "output_tokens": 259,
+      "cost": 0.00101695
+    },
+    {
+      "id": 12,
+      "level": "trung_binh",
+      "question": "Giờ nào trong ngày có nhiều đơn hàng nhất?",
+      "gold_sql": "SELECT EXTRACT(HOUR FROM order_time) AS gio FROM orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1",
+      "pred_sql": "WITH ho AS (\n  SELECT\n    EXTRACT(HOUR FROM o.order_time)::int AS gio,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  GROUP BY 1\n)\nSELECT\n  gio,\n  so_don\nFROM ho\nORDER BY so_don DESC, gio ASC\nLIMIT 1;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH ho AS (\n  SELECT\n    EXTRACT(HOUR FROM o.order_time)::int AS gio,\n    COUNT(DISTINCT o.order_id) AS so_don\n  FROM orders o\n  GROUP BY 1\n)\nSELECT\n  gio,\n  so_don\nFROM ho\nORDER BY so_don DESC, gio ASC\nLIMIT 1;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Giờ **12:00** (12h) có **nhiều đơn hàng nhất** với **8,108 đơn**.",
+      "llm_calls": 3,
+      "input_tokens": 3339,
+      "output_tokens": 138,
+      "cost": 0.0008403
+    },
+    {
+      "id": 13,
+      "level": "trung_binh",
+      "question": "Doanh thu tháng 11 năm 2026 của từng chi nhánh",
+      "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_time >= '2026-11-01' AND o.order_time < '2026-12-01' GROUP BY b.branch_name",
+      "pred_sql": "WITH doanh_thu_thang AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM orders o\n  JOIN branches b ON b.branch_id = o.branch_id\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.order_time >= TIMESTAMP '2026-11-01 00:00:00'\n    AND o.order_time < TIMESTAMP '2026-12-01 00:00:00'\n  GROUP BY b.branch_id, b.branch_name\n)\nSELECT\n  branch_name,\n  ROUND(doanh_thu, 2) AS doanh_thu\nFROM doanh_thu_thang\nORDER BY doanh_thu DESC, branch_name;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH doanh_thu_thang AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM orders o\n  JOIN branches b ON b.branch_id = o.branch_id\n  JOIN order_items oi ON oi.order_id = o.order_id\n  WHERE o.order_time >= TIMESTAMP '2026-11-01 00:00:00'\n    AND o.order_time < TIMESTAMP '2026-12-01 00:00:00'\n  GROUP BY b.branch_id, b.branch_name\n)\nSELECT\n  branch_name,\n  ROUND(doanh_thu, 2) AS doanh_thu\nFROM doanh_thu_thang\nORDER BY doanh_thu DESC, branch_name;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Doanh thu tháng 11/2026 theo từng chi nhánh lần lượt là:\n- **Chi nhánh Quận 1:** **713.635.000**\n- **Chi nhánh Cầu Giấy:** **419.565.000**\n- **Chi nhánh Hải Châu:** **264.140.000**",
+      "llm_calls": 3,
+      "input_tokens": 3485,
+      "output_tokens": 269,
+      "cost": 0.0010332499999999999
+    },
+    {
+      "id": 14,
+      "level": "kho",
+      "question": "Doanh thu từng tháng và phần trăm tăng trưởng so với tháng trước, sắp xếp theo thời gian",
+      "gold_sql": "WITH m AS (SELECT DATE_TRUNC('month', o.order_time) AS thang, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY 1) SELECT doanh_thu, (doanh_thu - LAG(doanh_thu) OVER (ORDER BY thang)) * 100.0 / LAG(doanh_thu) OVER (ORDER BY thang) AS tang_truong_pct FROM m ORDER BY thang",
+      "pred_sql": "WITH thang AS (\n  SELECT\n    DATE_TRUNC('month', o.order_time) AS thang,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY 1\n), calc AS (\n  SELECT\n    thang,\n    doanh_thu,\n    LAG(doanh_thu) OVER (ORDER BY thang) AS doanh_thu_thang_truoc\n  FROM thang\n)\nSELECT\n  thang,\n  ROUND(doanh_thu::numeric, 2) AS doanh_thu,\n  ROUND(\n    CASE\n      WHEN doanh_thu_thang_truoc IS NULL OR doanh_thu_thang_truoc = 0 THEN NULL\n      ELSE (doanh_thu - doanh_thu_thang_truoc) / doanh_thu_thang_truoc * 100\n    END,\n    2\n  ) AS ty_le_tang_truong_so_voi_thang_truoc_pct\nFROM calc\nORDER BY thang;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH thang AS (\n  SELECT\n    DATE_TRUNC('month', o.order_time) AS thang,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY 1\n), calc AS (\n  SELECT\n    thang,\n    doanh_thu,\n    LAG(doanh_thu) OVER (ORDER BY thang) AS doanh_thu_thang_truoc\n  FROM thang\n)\nSELECT\n  thang,\n  ROUND(doanh_thu::numeric, 2) AS doanh_thu,\n  ROUND(\n    CASE\n      WHEN doanh_thu_thang_truoc IS NULL OR doanh_thu_thang_truoc = 0 THEN NULL\n      ELSE (doanh_thu - doanh_thu_thang_truoc) / doanh_thu_thang_truoc * 100\n    END,\n    2\n  ) AS ty_le_tang_truong_so_voi_thang_truoc_pct\nFROM calc\nORDER BY thang;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Doanh thu theo tháng (và % tăng so với tháng trước):\n\n- 2026-06: 685,720,000.00 (tăng trưởng: NULL)  \n- 2026-07: 1,398,675,000.00 (+103.97%)  \n- 2026-08: 1,414,945,000.00 (+1.16%)  \n- 2026-09: 1,325,700,000.00 (-6.31%)  \n- 2026-10: 1,412,110,000.00 (+6.52%)  \n- 2026-11: 1,397,340,000.00 (-1.05%)  \n- 2026-12: 511,860,000.00 (-63.37%)",
+      "llm_calls": 3,
+      "input_tokens": 3734,
+      "output_tokens": 445,
+      "cost": 0.00130305
+    },
+    {
+      "id": 15,
+      "level": "kho",
+      "question": "Doanh thu của 7 ngày cuối cùng trong dữ liệu (7 ngày lịch, tính cả ngày cuối cùng)",
+      "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_time::date > (SELECT MAX(order_time)::date FROM orders) - 7",
+      "pred_sql": "WITH max_time AS (\n  SELECT MAX(order_time) AS max_order_time\n  FROM orders\n), last_7_days AS (\n  SELECT DATE(max_order_time) AS end_date,\n         (DATE(max_order_time) - INTERVAL '6 days')::date AS start_date,\n         max_order_time\n  FROM max_time\n)\nSELECT\n  ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_7_ngay_cuoi_cung\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN last_7_days d\nWHERE o.order_time >= (d.start_date::timestamp)\n  AND o.order_time < (d.end_date::timestamp + INTERVAL '1 day');",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH max_time AS (\n  SELECT MAX(order_time) AS max_order_time\n  FROM orders\n), last_7_days AS (\n  SELECT DATE(max_order_time) AS end_date,\n         (DATE(max_order_time) - INTERVAL '6 days')::date AS start_date,\n         max_order_time\n  FROM max_time\n)\nSELECT\n  ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_7_ngay_cuoi_cung\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nCROSS JOIN last_7_days d\nWHERE o.order_time >= (d.start_date::timestamp)\n  AND o.order_time < (d.end_date::timestamp + INTERVAL '1 day');",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Doanh thu của **7 ngày cuối cùng (tính cả ngày cuối cùng)** là **300,300,000.00**.",
+      "llm_calls": 3,
+      "input_tokens": 3470,
+      "output_tokens": 225,
+      "cost": 0.00097525
+    },
+    {
+      "id": 16,
+      "level": "kho",
+      "question": "Ở mỗi chi nhánh, món nào bán chạy nhất theo số lượng?",
+      "gold_sql": "WITH r AS (SELECT b.branch_name, m.item_name, ROW_NUMBER() OVER (PARTITION BY b.branch_id ORDER BY SUM(oi.quantity) DESC) AS rn FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id JOIN menu m ON m.item_id = oi.item_id GROUP BY b.branch_id, b.branch_name, m.item_name) SELECT branch_name, item_name FROM r WHERE rn = 1",
+      "pred_sql": "WITH tong AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    m.item_id,\n    m.item_name,\n    SUM(oi.quantity) AS tong_so_luong\n  FROM orders o\n  JOIN branches b ON o.branch_id = b.branch_id\n  JOIN order_items oi ON o.order_id = oi.order_id\n  JOIN menu m ON oi.item_id = m.item_id\n  GROUP BY b.branch_id, b.branch_name, m.item_id, m.item_name\n), rank_mon AS (\n  SELECT\n    *,\n    DENSE_RANK() OVER (PARTITION BY branch_id ORDER BY tong_so_luong DESC) AS rnk\n  FROM tong\n)\nSELECT\n  branch_name AS chi_nhanh,\n  item_name AS mon_ban_chay_nhat,\n  ROUND(tong_so_luong::numeric, 0) AS so_luong_ban_duoc\nFROM rank_mon\nWHERE rnk = 1\nORDER BY chi_nhanh, mon_ban_chay_nhat;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH tong AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    m.item_id,\n    m.item_name,\n    SUM(oi.quantity) AS tong_so_luong\n  FROM orders o\n  JOIN branches b ON o.branch_id = b.branch_id\n  JOIN order_items oi ON o.order_id = oi.order_id\n  JOIN menu m ON oi.item_id = m.item_id\n  GROUP BY b.branch_id, b.branch_name, m.item_id, m.item_name\n), rank_mon AS (\n  SELECT\n    *,\n    DENSE_RANK() OVER (PARTITION BY branch_id ORDER BY tong_so_luong DESC) AS rnk\n  FROM tong\n)\nSELECT\n  branch_name AS chi_nhanh,\n  item_name AS mon_ban_chay_nhat,\n  ROUND(tong_so_luong::numeric, 0) AS so_luong_ban_duoc\nFROM rank_mon\nWHERE rnk = 1\nORDER BY chi_nhanh, mon_ban_chay_nhat;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "- **Chi nhánh Quận 1:** *Combo cơm gà* — **10,067** suất/bán theo số lượng.  \n- **Chi nhánh Cầu Giấy:** *Combo cơm gà* — **5,872** suất.  \n- **Chi nhánh Hải Châu:** *Combo cơm gà* — **3,818** suất.",
+      "llm_calls": 3,
+      "input_tokens": 3567,
+      "output_tokens": 338,
+      "cost": 0.0011359
+    },
+    {
+      "id": 17,
+      "level": "kho",
+      "question": "Mỗi kênh bán chiếm bao nhiêu phần trăm tổng doanh thu?",
+      "gold_sql": "SELECT o.channel, SUM(oi.quantity * oi.unit_price) * 100.0 / SUM(SUM(oi.quantity * oi.unit_price)) OVER () AS ty_trong_pct FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY o.channel",
+      "pred_sql": "WITH doanh_thu AS (\n  SELECT\n    o.channel AS kenh_ban,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu_kenh\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY o.channel\n), tong AS (\n  SELECT SUM(doanh_thu_kenh) AS doanh_thu_tong FROM doanh_thu\n)\nSELECT\n  d.kenh_ban AS kenh_ban,\n  ROUND((d.doanh_thu_kenh / t.doanh_thu_tong) * 100.0, 2) AS ty_le_doanh_thu_pct\nFROM doanh_thu d\nCROSS JOIN tong t\nORDER BY ty_le_doanh_thu_pct DESC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH doanh_thu AS (\n  SELECT\n    o.channel AS kenh_ban,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu_kenh\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY o.channel\n), tong AS (\n  SELECT SUM(doanh_thu_kenh) AS doanh_thu_tong FROM doanh_thu\n)\nSELECT\n  d.kenh_ban AS kenh_ban,\n  ROUND((d.doanh_thu_kenh / t.doanh_thu_tong) * 100.0, 2) AS ty_le_doanh_thu_pct\nFROM doanh_thu d\nCROSS JOIN tong t\nORDER BY ty_le_doanh_thu_pct DESC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Kênh **dine_in** chiếm **50.16%** tổng doanh thu, **delivery** chiếm **29.99%**, và **takeaway** chiếm **19.85%**.",
+      "llm_calls": 3,
+      "input_tokens": 3479,
+      "output_tokens": 246,
+      "cost": 0.0010033
+    },
+    {
+      "id": 18,
+      "level": "bay",
+      "question": "Có bao nhiêu đơn hàng có gọi ít nhất một món đồ uống?",
+      "gold_sql": "SELECT COUNT(DISTINCT oi.order_id) AS so_don FROM order_items oi JOIN menu m ON m.item_id = oi.item_id WHERE m.category = 'Đồ uống'",
+      "pred_sql": "SELECT COUNT(DISTINCT o.order_id) AS so_don_goi_it_nhat_1_mon_uong\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN menu m ON m.item_id = oi.item_id\nWHERE m.category = 'Đồ uống';",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "SELECT COUNT(DISTINCT o.order_id) AS so_don_goi_it_nhat_1_mon_uong\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN menu m ON m.item_id = oi.item_id\nWHERE m.category = 'Đồ uống';",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Có **29,884 đơn hàng** có gọi **ít nhất một món đồ uống**.",
+      "llm_calls": 3,
+      "input_tokens": 3339,
+      "output_tokens": 113,
+      "cost": 0.00080905
+    },
+    {
+      "id": 19,
+      "level": "bay",
+      "question": "Doanh thu kênh giao hàng của quán ở Hà Nội là bao nhiêu?",
+      "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id WHERE o.channel = 'delivery' AND b.district ILIKE '%Hà Nội%'",
+      "pred_sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_delivery_ha_noi\nFROM orders o\nJOIN branches b ON b.branch_id = o.branch_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.channel = 'delivery'\n  AND (b.branch_name ILIKE '%cau giay%' OR b.district ILIKE '%ha noi%' OR b.district ILIKE '%cau giay%');",
+      "passed": false,
+      "reason": "SQL vẫn lỗi sau 5 lần thử: Dừng vì vượt quá 6 lượt gọi LLM mà chưa trả lời xong.",
+      "attempts": [
+        {
+          "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_delivery_ha_noi\nFROM orders o\nJOIN branches b ON b.branch_id = o.branch_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.channel = 'delivery'\n  AND (b.branch_name ILIKE '%ha noi%' OR b.district ILIKE '%ha noi%');",
+          "error": null
+        },
+        {
+          "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_delivery_ha_noi\nFROM orders o\nJOIN branches b ON b.branch_id = o.branch_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.channel = 'delivery'\n  AND (b.branch_name ILIKE '%ha noi%' OR b.district ILIKE '%ha noi%' OR b.branch_name ILIKE '%cau giay%');",
+          "error": null
+        },
+        {
+          "sql": "SELECT DISTINCT b.branch_name, b.district FROM branches b ORDER BY b.branch_name;",
+          "error": null
+        },
+        {
+          "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_delivery_ha_noi\nFROM orders o\nJOIN branches b ON b.branch_id = o.branch_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.channel = 'delivery'\n  AND b.district ILIKE '%ha noi%';",
+          "error": null
+        },
+        {
+          "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price)::numeric, 2) AS doanh_thu_delivery_ha_noi\nFROM orders o\nJOIN branches b ON b.branch_id = o.branch_id\nJOIN order_items oi ON oi.order_id = o.order_id\nWHERE o.channel = 'delivery'\n  AND (b.branch_name ILIKE '%cau giay%' OR b.district ILIKE '%ha noi%' OR b.district ILIKE '%cau giay%');",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": null,
+      "llm_calls": 6,
+      "input_tokens": 8615,
+      "output_tokens": 474,
+      "cost": 0.0023155000000000003
+    },
+    {
+      "id": 20,
+      "level": "bay",
+      "question": "Giá trị trung bình mỗi đơn của từng chi nhánh là bao nhiêu?",
+      "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) / COUNT(DISTINCT o.order_id) AS gia_tri_tb_don FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_name",
+      "pred_sql": "WITH doanh_thu_theo_chi_nhanh AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    COUNT(DISTINCT o.order_id) AS so_don,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM branches b\n  JOIN orders o ON o.branch_id = b.branch_id\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY b.branch_id, b.branch_name\n)\nSELECT\n  branch_name AS chi_nhanh,\n  ROUND(doanh_thu / NULLIF(so_don, 0), 2) AS gia_tri_trung_binh_moi_don\nFROM doanh_thu_theo_chi_nhanh\nORDER BY gia_tri_trung_binh_moi_don DESC;",
+      "passed": true,
+      "reason": "khớp",
+      "attempts": [
+        {
+          "sql": "WITH doanh_thu_theo_chi_nhanh AS (\n  SELECT\n    b.branch_id,\n    b.branch_name,\n    COUNT(DISTINCT o.order_id) AS so_don,\n    SUM(oi.quantity * oi.unit_price) AS doanh_thu\n  FROM branches b\n  JOIN orders o ON o.branch_id = b.branch_id\n  JOIN order_items oi ON oi.order_id = o.order_id\n  GROUP BY b.branch_id, b.branch_name\n)\nSELECT\n  branch_name AS chi_nhanh,\n  ROUND(doanh_thu / NULLIF(so_don, 0), 2) AS gia_tri_trung_binh_moi_don\nFROM doanh_thu_theo_chi_nhanh\nORDER BY gia_tri_trung_binh_moi_don DESC;",
+          "error": null
+        }
+      ],
+      "first_try_error": false,
+      "explanation": "Giá trị trung bình mỗi đơn (AOV) theo chi nhánh lần lượt là: **Chi nhánh Quận 1: 163,262.24**; **Chi nhánh Cầu Giấy: 162,924.59**; **Chi nhánh Hải Châu: 162,075.64**.",
+      "llm_calls": 3,
+      "input_tokens": 3501,
+      "output_tokens": 275,
+      "cost": 0.00104395
+    }
+  ]
+}
