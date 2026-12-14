@@ -1,0 +1,4 @@
+{
+  "name": "Chuỗi nhà hàng F&B",
+  "dsn_env": "NEON_FNB_READER_URL"
+}

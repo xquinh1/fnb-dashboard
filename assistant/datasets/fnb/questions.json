@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "level": "de",
+    "question": "Tổng doanh thu là bao nhiêu?",
+    "gold_sql": "SELECT SUM(quantity * unit_price) AS doanh_thu FROM order_items",
+    "order_matters": false
+  },
+  {
+    "id": 2,
+    "level": "de",
+    "question": "Có tổng cộng bao nhiêu đơn hàng?",
+    "gold_sql": "SELECT COUNT(*) AS so_don FROM orders",
+    "order_matters": false
+  },
+  {
+    "id": 3,
+    "level": "de",
+    "question": "Giá trị trung bình mỗi đơn hàng là bao nhiêu?",
+    "gold_sql": "SELECT SUM(quantity * unit_price) / COUNT(DISTINCT order_id) AS gia_tri_tb_don FROM order_items",
+    "order_matters": false
+  },
+  {
+    "id": 4,
+    "level": "de",
+    "question": "Món nào có giá bán trên menu cao nhất?",
+    "gold_sql": "SELECT item_name FROM menu ORDER BY price DESC LIMIT 1",
+    "order_matters": false
+  },
+  {
+    "id": 5,
+    "level": "de",
+    "question": "Trung bình mỗi đơn hàng có bao nhiêu món, tính theo tổng số lượng?",
+    "gold_sql": "SELECT SUM(quantity)::numeric / COUNT(DISTINCT order_id) AS so_mon_tb FROM order_items",
+    "order_matters": false
+  },
+  {
+    "id": 6,
+    "level": "trung_binh",
+    "question": "Doanh thu theo từng kênh bán",
+    "gold_sql": "SELECT o.channel, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY o.channel",
+    "order_matters": false
+  },
+  {
+    "id": 7,
+    "level": "trung_binh",
+    "question": "Doanh thu và số đơn của từng chi nhánh",
+    "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu, COUNT(DISTINCT o.order_id) AS so_don FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_name",
+    "order_matters": false
+  },
+  {
+    "id": 8,
+    "level": "trung_binh",
+    "question": "Top 5 món bán chạy nhất theo số lượng",
+    "gold_sql": "SELECT m.item_name, SUM(oi.quantity) AS so_luong FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name ORDER BY so_luong DESC LIMIT 5",
+    "order_matters": true
+  },
+  {
+    "id": 9,
+    "level": "trung_binh",
+    "question": "Doanh thu của từng nhóm món, xếp từ cao xuống thấp",
+    "gold_sql": "SELECT m.category, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.category ORDER BY doanh_thu DESC",
+    "order_matters": true
+  },
+  {
+    "id": 10,
+    "level": "trung_binh",
+    "question": "Biên lợi nhuận gộp của từng món, tính theo phần trăm",
+    "gold_sql": "SELECT m.item_name, SUM(oi.quantity * (oi.unit_price - oi.unit_cost)) * 100.0 / SUM(oi.quantity * oi.unit_price) AS bien_loi_nhuan_pct FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name",
+    "order_matters": false
+  },
+  {
+    "id": 11,
+    "level": "trung_binh",
+    "question": "Món nào có biên lợi nhuận gộp thấp nhất?",
+    "gold_sql": "SELECT m.item_name FROM order_items oi JOIN menu m ON m.item_id = oi.item_id GROUP BY m.item_name ORDER BY SUM(oi.quantity * (oi.unit_price - oi.unit_cost)) / SUM(oi.quantity * oi.unit_price) ASC LIMIT 1",
+    "order_matters": false
+  },
+  {
+    "id": 12,
+    "level": "trung_binh",
+    "question": "Giờ nào trong ngày có nhiều đơn hàng nhất?",
+    "gold_sql": "SELECT EXTRACT(HOUR FROM order_time) AS gio FROM orders GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1",
+    "order_matters": false
+  },
+  {
+    "id": 13,
+    "level": "trung_binh",
+    "question": "Doanh thu tháng 11 năm 2026 của từng chi nhánh",
+    "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_time >= '2026-11-01' AND o.order_time < '2026-12-01' GROUP BY b.branch_name",
+    "order_matters": false
+  },
+  {
+    "id": 14,
+    "level": "kho",
+    "question": "Doanh thu từng tháng và phần trăm tăng trưởng so với tháng trước, sắp xếp theo thời gian",
+    "gold_sql": "WITH m AS (SELECT DATE_TRUNC('month', o.order_time) AS thang, SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY 1) SELECT doanh_thu, (doanh_thu - LAG(doanh_thu) OVER (ORDER BY thang)) * 100.0 / LAG(doanh_thu) OVER (ORDER BY thang) AS tang_truong_pct FROM m ORDER BY thang",
+    "order_matters": true
+  },
+  {
+    "id": 15,
+    "level": "kho",
+    "question": "Doanh thu của 7 ngày cuối cùng trong dữ liệu (7 ngày lịch, tính cả ngày cuối cùng)",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.order_time::date > (SELECT MAX(order_time)::date FROM orders) - 7",
+    "order_matters": false
+  },
+  {
+    "id": 16,
+    "level": "kho",
+    "question": "Ở mỗi chi nhánh, món nào bán chạy nhất theo số lượng?",
+    "gold_sql": "WITH r AS (SELECT b.branch_name, m.item_name, ROW_NUMBER() OVER (PARTITION BY b.branch_id ORDER BY SUM(oi.quantity) DESC) AS rn FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id JOIN menu m ON m.item_id = oi.item_id GROUP BY b.branch_id, b.branch_name, m.item_name) SELECT branch_name, item_name FROM r WHERE rn = 1",
+    "order_matters": false
+  },
+  {
+    "id": 17,
+    "level": "kho",
+    "question": "Mỗi kênh bán chiếm bao nhiêu phần trăm tổng doanh thu?",
+    "gold_sql": "SELECT o.channel, SUM(oi.quantity * oi.unit_price) * 100.0 / SUM(SUM(oi.quantity * oi.unit_price)) OVER () AS ty_trong_pct FROM orders o JOIN order_items oi ON oi.order_id = o.order_id GROUP BY o.channel",
+    "order_matters": false
+  },
+  {
+    "id": 18,
+    "level": "bay",
+    "question": "Có bao nhiêu đơn hàng có gọi ít nhất một món đồ uống?",
+    "gold_sql": "SELECT COUNT(DISTINCT oi.order_id) AS so_don FROM order_items oi JOIN menu m ON m.item_id = oi.item_id WHERE m.category = 'Đồ uống'",
+    "order_matters": false
+  },
+  {
+    "id": 19,
+    "level": "bay",
+    "question": "Doanh thu kênh giao hàng của quán ở Hà Nội là bao nhiêu?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) AS doanh_thu FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id WHERE o.channel = 'delivery' AND b.district ILIKE '%Hà Nội%'",
+    "order_matters": false
+  },
+  {
+    "id": 20,
+    "level": "bay",
+    "question": "Giá trị trung bình mỗi đơn của từng chi nhánh là bao nhiêu?",
+    "gold_sql": "SELECT b.branch_name, SUM(oi.quantity * oi.unit_price) / COUNT(DISTINCT o.order_id) AS gia_tri_tb_don FROM branches b JOIN orders o ON o.branch_id = b.branch_id JOIN order_items oi ON oi.order_id = o.order_id GROUP BY b.branch_name",
+    "order_matters": false
+  }
+]
