@@ -4,7 +4,10 @@ Chạy từ thư mục gốc:  streamlit run assistant/app.py
 File này chỉ lo HIỂN THỊ. Toàn bộ xử lý (sinh SQL, chạy, tự sửa, giải thích) nằm trong pipeline.ask().
 """
 import json
+import logging
+import os
 import sys
+import threading
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -23,12 +26,47 @@ from dotenv import load_dotenv  # noqa: E402
 from assistant.pipeline import ask, get_mode  # noqa: E402
 from assistant.schema_context import build_context, load_dataset  # noqa: E402
 
+st.set_page_config(page_title="Trợ lý dữ liệu", page_icon="📊", layout="wide")
+
+# Cấu hình: trên máy lấy từ .env, trên Streamlit Cloud lấy từ mục Secrets.
 load_dotenv(ROOT / ".env")
+try:
+    for key, value in st.secrets.items():
+        if isinstance(value, (str, int, float, bool)):
+            os.environ.setdefault(key, str(value))
+except Exception:  # chạy trên máy, không có file secrets: bỏ qua
+    pass
+
 DATASETS_DIR = ROOT / "assistant" / "datasets"
 MAX_CHART_ROWS = 50
 EXAMPLE_COUNT = 4
 
-st.set_page_config(page_title="Trợ lý dữ liệu", page_icon="📊", layout="wide")
+# Rào chắn chi phí cho bản demo công khai (Bước 8).
+MAX_QUESTION_CHARS = 300
+SESSION_LIMIT = int(os.environ.get("MAX_QUESTIONS_PER_SESSION", "10"))
+DAILY_LIMIT = int(os.environ.get("MAX_QUESTIONS_PER_DAY", "100"))
+
+log = logging.getLogger("assistant.app")
+
+
+@st.cache_resource
+def _daily_counter() -> dict:
+    """Bộ đếm DÙNG CHUNG cho mọi người dùng (cache_resource = một đối tượng cho cả app, không theo phiên).
+    Mất khi app khởi động lại, nhưng đủ để chặn bị spam trong ngày."""
+    return {"date": None, "count": 0, "lock": threading.Lock()}
+
+
+def take_daily_quota() -> bool:
+    """Trừ 1 lượt của hạn mức ngày. Hết hạn mức thì trả về False."""
+    counter = _daily_counter()
+    with counter["lock"]:  # nhiều người hỏi cùng lúc: khoá để đếm không bị sai
+        today = date.today().isoformat()
+        if counter["date"] != today:
+            counter["date"], counter["count"] = today, 0
+        if counter["count"] >= DAILY_LIMIT:
+            return False
+        counter["count"] += 1
+        return True
 
 
 # ---------- Dữ liệu của dataset (có cache) ----------
@@ -134,6 +172,8 @@ if "history" not in st.session_state:
     st.session_state.history = []  # mỗi phần tử: {"dataset", "question", "answer"}
 if "pending" not in st.session_state:
     st.session_state.pending = None
+if "asked" not in st.session_state:
+    st.session_state.asked = 0  # đếm riêng, KHÔNG reset khi bấm "Xoá lịch sử" (tránh lách giới hạn)
 
 with st.sidebar:
     st.header("📊 Trợ lý dữ liệu")
@@ -141,13 +181,15 @@ with st.sidebar:
     dataset_name = st.selectbox("Bộ dữ liệu", datasets)
     try:
         dataset = get_dataset(dataset_name)
-    except Exception as e:
-        st.error(f"Không tải được dataset '{dataset_name}': {e}")
+    except Exception:
+        log.exception("Không tải được dataset %s", dataset_name)
+        st.error(f"Không tải được bộ dữ liệu '{dataset_name}'. Bạn thử lại sau ít phút nhé.")
         st.stop()
 
     st.caption(f"{dataset['title']} · chế độ: {get_mode()}")
     total_cost = sum(h["answer"].cost for h in st.session_state.history)
     st.caption(f"Đã hỏi {len(st.session_state.history)} câu · chi phí ≈ ${total_cost:.4f}")
+    st.caption(f"Còn {max(SESSION_LIMIT - st.session_state.asked, 0)}/{SESSION_LIMIT} câu hỏi trong phiên này (bản demo).")
 
     if dataset["examples"]:
         st.subheader("Gợi ý câu hỏi")
@@ -173,14 +215,30 @@ question = st.chat_input("Ví dụ: Doanh thu theo từng kênh bán") or st.ses
 st.session_state.pending = None
 
 if question:
+    question = question.strip()
+    # Kiểm tra theo thứ tự: rẻ trước (độ dài, giới hạn phiên), rồi mới trừ hạn mức chung của cả app.
+    if len(question) > MAX_QUESTION_CHARS:
+        st.warning(f"Câu hỏi dài quá {MAX_QUESTION_CHARS} ký tự, bạn hỏi ngắn gọn hơn nhé.")
+        st.stop()
+    if st.session_state.asked >= SESSION_LIMIT:
+        st.warning(f"Bản demo giới hạn {SESSION_LIMIT} câu hỏi mỗi phiên. Cảm ơn bạn đã dùng thử!")
+        st.stop()
+    if not take_daily_quota():
+        st.warning("Bản demo đã hết lượt hỏi của hôm nay. Bạn quay lại vào ngày mai nhé!")
+        st.stop()
+    st.session_state.asked += 1
+
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
         with st.spinner("Đang phân tích..."):
             try:
                 ans = ask(question, dataset["dsn"], dataset["context"])
-            except Exception as e:
-                st.error(f"Có lỗi khi xử lý câu hỏi: {type(e).__name__}: {e}")
+            except Exception:
+                # Chi tiết lỗi chỉ ghi vào log (xem được trong Manage app trên Streamlit Cloud),
+                # người dùng chỉ thấy thông báo chung: không lộ tên máy chủ, cấu hình...
+                log.exception("Lỗi khi xử lý câu hỏi: %s", question)
+                st.error("Có lỗi khi xử lý câu hỏi. Bạn thử lại sau ít phút nhé.")
                 st.stop()
         show_answer(ans)
     st.session_state.history.append({"dataset": dataset_name, "question": question, "answer": ans})
